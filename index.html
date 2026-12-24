@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tempo — kalkulator tempa biegu</title>
+  <meta name="description" content="Policz tempo, czas i dystans biegu. Prognoza na inne starty wzorem Riegla i rozpiska odcinków. Działa offline.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f3ee">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141210">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%239f1d14'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#kalkulator">Przejdź do kalkulatora</a>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+          <circle cx="12" cy="13" r="7.25" fill="none" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M12 13 V8.5 M12 13 l3.2 2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          <path d="M9 3.5 h6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+        Bieganie
+      </p>
+      <h1>Tempo</h1>
+      <p class="lede">Policz tempo, czas albo dystans. Dostaniesz prognozę na inne starty i rozpiskę odcinków — bez konta i bez internetu.</p>
+    </header>
+
+    <section class="card" id="kalkulator" aria-labelledby="calc-title">
+      <h2 id="calc-title">Kalkulator</h2>
+      <form id="calc" novalidate>
+        <div class="toolbar">
+          <div class="modes" role="radiogroup" aria-label="Co obliczyć">
+            <label class="mode">
+              <input class="vh" type="radio" name="mode" value="pace" checked>
+              <span>Tempo</span>
+            </label>
+            <label class="mode">
+              <input class="vh" type="radio" name="mode" value="time">
+              <span>Czas</span>
+            </label>
+            <label class="mode">
+              <input class="vh" type="radio" name="mode" value="distance">
+              <span>Dystans</span>
+            </label>
+          </div>
+          <label class="field unit-field">
+            <span>Jednostka</span>
+            <select id="unit">
+              <option value="km">Kilometry</option>
+              <option value="mi">Mile</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="field-distance">
+          <label class="field" for="distance">
+            <span id="distance-label">Dystans (km)</span>
+            <input id="distance" inputmode="decimal" autocomplete="off" spellcheck="false" maxlength="12" placeholder="np. 10">
+          </label>
+          <div class="chips" id="chips" role="group" aria-label="Popularne dystanse"></div>
+        </div>
+
+        <fieldset class="field" id="field-time">
+          <legend>Czas</legend>
+          <div class="thirds">
+            <label>Godziny
+              <input id="hours" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="0">
+            </label>
+            <label>Minuty
+              <input id="minutes" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="50">
+            </label>
+            <label>Sekundy
+              <input id="seconds" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="0">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field" id="field-pace">
+          <legend id="pace-legend">Tempo na kilometr</legend>
+          <div class="halves">
+            <label>Minuty
+              <input id="pace-min" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="5">
+            </label>
+            <label>Sekundy
+              <input id="pace-sec" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="00">
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="outcome" aria-live="polite">
+          <p class="kicker" id="result-kicker">Tempo</p>
+          <p class="result">
+            <span id="result-value">—</span>
+            <span id="result-unit"></span>
+          </p>
+          <p class="sub" id="result-sub">Uzupełnij dwa pola. Trzecia wartość pojawi się od razu.</p>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="primary" id="copy">Kopiuj wynik</button>
+          <button type="button" id="save-open">Zapisz</button>
+          <button type="button" id="example">Przykład</button>
+        </div>
+        <div class="save-box" id="save-box" hidden>
+          <label class="field">
+            <span>Nazwa</span>
+            <input id="save-name" maxlength="60" autocomplete="off" placeholder="np. parkrun">
+          </label>
+          <button type="button" class="primary" id="save-confirm">Zapisz tutaj</button>
+          <button type="button" id="save-cancel">Anuluj</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="pred-title">
+      <h2 id="pred-title">Prognoza</h2>
+      <p class="hint">Wzór Riegla: czas rośnie wraz z dystansem do potęgi wykładnika. To porównanie podobnego wysiłku, nie obietnica wyniku.</p>
+      <label class="field" for="exp">
+        <span>Wykładnik</span>
+        <input id="exp" inputmode="decimal" autocomplete="off" maxlength="5" value="1,06">
+      </label>
+      <div class="table-wrap">
+        <table id="pred-table" hidden>
+          <caption class="vh">Prognoza czasów na innych dystansach</caption>
+          <thead>
+            <tr>
+              <th scope="col">Dystans</th>
+              <th scope="col">Czas</th>
+              <th scope="col">Tempo</th>
+              <th scope="col">Uwaga</th>
+            </tr>
+          </thead>
+          <tbody id="pred-body"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="pred-note"></p>
+    </section>
+
+    <section class="card" aria-labelledby="split-title">
+      <h2 id="split-title">Rozpiska</h2>
+      <p class="hint">Równe odcinki albo szybsza lub wolniejsza druga połowa. Średnie tempo zostaje takie, jak w wyniku.</p>
+      <div class="split-controls">
+        <label class="field" for="interval">
+          <span id="interval-label">Długość odcinka</span>
+          <select id="interval"></select>
+        </label>
+        <label class="field" for="faster">
+          <span id="faster-label">Druga połowa szybsza o (s/km)</span>
+          <input id="faster" inputmode="decimal" autocomplete="off" maxlength="6" value="0" placeholder="0">
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table id="split-table" hidden>
+          <caption class="vh">Rozpiska odcinków</caption>
+          <thead>
+            <tr>
+              <th scope="col">Nr</th>
+              <th scope="col">Odcinek</th>
+              <th scope="col">Czas</th>
+              <th scope="col">Narastająco</th>
+              <th scope="col">Tempo</th>
+            </tr>
+          </thead>
+          <tbody id="split-body"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="split-note"></p>
+    </section>
+
+    <section class="card" aria-labelledby="log-title">
+      <h2 id="log-title">Zapisane wyniki</h2>
+      <p class="hint">Zostają tylko w tej przeglądarce. Przy tym samym dystansie widać różnicę wobec poprzedniego razu.</p>
+      <p class="hint" id="records-empty">Brak zapisanych wyników.</p>
+      <ul class="records" id="records"></ul>
+      <div class="actions">
+        <button type="button" id="export">Pobierz JSON</button>
+        <label class="file-btn">
+          Wczytaj JSON
+          <input id="import" type="file" accept="application/json,.json">
+        </label>
+      </div>
+    </section>
+
+    <footer>
+      <p id="net">Działa lokalnie. Nic nie jest wysyłane.</p>
+      <p>Wzór Petera Riegla nie zastępuje planu treningowego. Daleka różnica dystansów jest oznaczona w prognozie.</p>
+      <p><a class="text-link" href="https://github.com/piolunson/2026-12-24-tempo">Kod źródłowy</a></p>
+    </footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
